@@ -191,18 +191,38 @@ textarea{resize:vertical;min-height:70px}
     catch (e) { toast("Copia non riuscita"); }
   };
   function search(q){
-    var term = q.replace(/[-–—,:;]+/g, " ").replace(/\s+/g, " ").trim();
-    function ask(country){
-      return fetch("https://itunes.apple.com/search?media=music&entity=album&country=" + country + "&limit=15&term=" + encodeURIComponent(term))
-        .then(function(r){ return r.json(); })
-        .then(function(j){
-          return j.results.map(function(x){
-            return {t: x.collectionName, a: x.artistName, y: (x.releaseDate || "").slice(0, 4),
-                    img: (x.artworkUrl100 || "").replace("100x100", "400x400")};
-          });
-        });
+    var words = q.toLowerCase().replace(/[-–—,:;]+/g, " ").split(/\s+/).filter(Boolean);
+    var terms = [words.join(" ")];
+    if (words.length > 1) terms = terms.concat(words.filter(function(w){ return w.length > 2; }));
+    function ask(term, limit){
+      return fetch("https://itunes.apple.com/search?media=music&entity=album&country=IT&limit=" + limit + "&term=" + encodeURIComponent(term))
+        .then(function(r){ return r.json(); }).then(function(j){ return j.results || []; });
     }
-    return ask("IT").then(function(l){ return l.length ? l : ask("US"); });
+    return Promise.all(terms.map(function(t, i){
+      return i ? ask(t, 100).catch(function(){ return []; }) : ask(t, 25);
+    })).then(function(all){
+      var seen = {}, out = [];
+      all.forEach(function(rs){ rs.forEach(function(x){
+        if (!x.collectionId || seen[x.collectionId]) return;
+        seen[x.collectionId] = 1; out.push(x);
+      }); });
+      function score(x){
+        var h = (x.collectionName + " " + x.artistName).toLowerCase();
+        return words.filter(function(w){ return h.indexOf(w) > -1; }).length;
+      }
+      function kind(x){ var m = /\s-\s(Single|EP)$/i.exec(x.collectionName); return m ? m[1].toLowerCase() : ""; }
+      return out.map(function(x, i){ return {x: x, i: i}; })
+        .sort(function(a, b){
+          return score(b.x) - score(a.x) || (kind(a.x) === "single" ? 1 : 0) - (kind(b.x) === "single" ? 1 : 0) || a.i - b.i;
+        })
+        .slice(0, 12)
+        .map(function(o){
+          var x = o.x, k = kind(x), yr = (x.releaseDate || "").slice(0, 4);
+          return {t: x.collectionName.replace(/\s-\s(Single|EP)$/i, ""), a: x.artistName,
+                  y: yr + (k === "single" ? ", singolo" : k === "ep" ? ", EP" : ""),
+                  img: (x.artworkUrl100 || "").replace("100x100", "400x400")};
+        });
+    });
   }
   function showRes(list, msg){
     var r = $("sRes"); r.textContent = "";
