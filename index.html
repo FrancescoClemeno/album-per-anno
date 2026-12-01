@@ -191,14 +191,18 @@ textarea{resize:vertical;min-height:70px}
     catch (e) { toast("Copia non riuscita"); }
   };
   function search(q){
-    return fetch("https://itunes.apple.com/search?media=music&entity=album&country=IT&limit=10&term=" + encodeURIComponent(q))
-      .then(function(r){ return r.json(); })
-      .then(function(j){
-        return j.results.map(function(x){
-          return {t: x.collectionName, a: x.artistName, y: (x.releaseDate || "").slice(0, 4),
-                  img: (x.artworkUrl100 || "").replace("100x100", "400x400")};
+    var term = q.replace(/[-–—,:;]+/g, " ").replace(/\s+/g, " ").trim();
+    function ask(country){
+      return fetch("https://itunes.apple.com/search?media=music&entity=album&country=" + country + "&limit=15&term=" + encodeURIComponent(term))
+        .then(function(r){ return r.json(); })
+        .then(function(j){
+          return j.results.map(function(x){
+            return {t: x.collectionName, a: x.artistName, y: (x.releaseDate || "").slice(0, 4),
+                    img: (x.artworkUrl100 || "").replace("100x100", "400x400")};
+          });
         });
-      });
+    }
+    return ask("IT").then(function(l){ return l.length ? l : ask("US"); });
   }
   function showRes(list, msg){
     var r = $("sRes"); r.textContent = "";
