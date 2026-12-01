@@ -13,10 +13,14 @@ color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:linear-gradient(180deg,#1f4a31 0,var(--bg) 380px) no-repeat var(--bg);color:var(--ink);font-family:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.45}
 main{max-width:1040px;margin:0 auto;padding:28px 18px 64px}
-h1{font-size:clamp(2.2rem,7vw,4.2rem);line-height:.98;letter-spacing:-.03em;font-weight:800;margin:0 0 10px;max-width:14ch}
-.lead{color:var(--muted);margin:0 0 22px;max-width:52ch}
+h1{font-size:clamp(2.2rem,7vw,4.2rem);line-height:.98;letter-spacing:-.03em;font-weight:800;margin:0 0 10px}
+.lead{color:var(--muted);margin:0 0 22px}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:34px}
 .count{font-weight:600;margin-right:auto}
+.sel{display:flex;align-items:center;gap:8px;font-weight:600;font-size:.9rem;color:var(--muted)}
+select{font:inherit;font-weight:600;color:var(--ink);background:var(--surface);border:1px solid #727272;border-radius:999px;padding:8px 14px}
+select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.gridwrap{overflow-x:auto;padding-bottom:6px}
 button{font:inherit;cursor:pointer}
 .btn{border:1px solid #727272;background:transparent;color:var(--ink);padding:9px 16px;border-radius:999px;font-weight:600}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
@@ -63,6 +67,14 @@ textarea{resize:vertical;min-height:70px}
   <p class="lead">Tocca un anno e scegli l’album che ti ha segnato di più. Le scelte restano salvate su questo dispositivo.</p>
   <div class="bar">
     <span class="count" id="count"></span>
+    <label class="sel">Anni <select id="selYears">
+      <option value="11">Dal 2016</option><option value="5">Ultimi 5 anni</option><option value="10">Ultimi 10 anni</option>
+      <option value="20">Ultimi 20 anni</option><option value="30">Ultimi 30 anni</option><option value="67">Tutti (dal 1960)</option>
+    </select></label>
+    <label class="sel">Righe <select id="selRows">
+      <option value="0">Automatiche</option><option value="1">1</option><option value="2">2</option>
+      <option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option>
+    </select></label>
     <button class="btn" id="copy">Copia la lista</button>
   </div>
   <div id="decades"></div>
@@ -114,26 +126,27 @@ textarea{resize:vertical;min-height:70px}
     box.style.fontSize = d.t.length > 22 ? ".95rem" : "1.2rem";
     box.textContent = d.t;
   }
+  var VKEY = "album-per-anno-view", view = {years: 11, rows: 0};
+  try { var sv = JSON.parse(localStorage.getItem(VKEY)); if (sv && sv.years) view = {years: +sv.years, rows: +sv.rows || 0}; } catch (e) {}
   function render(){
-    var root = $("decades"), n = 0; root.textContent = "";
-    for (var dec = Math.floor(LAST / 10) * 10; dec >= FIRST; dec -= 10) {
-      root.appendChild(el("h2", "", "Anni " + dec));
-      var g = el("div", "grid");
-      for (var y = Math.min(LAST, dec + 9); y >= Math.max(FIRST, dec); y--) {
-        var d = data[y]; if (d) n++;
-        var b = el("button", "slot"); b.type = "button";
-        b.setAttribute("aria-label", d ? y + ": " + d.t + ", " + d.a + ". Modifica" : y + ": scegli un album");
-        b.dataset.year = y;
-        var c = el("div", "cover"); fill(c, y, d); b.appendChild(c);
-        if (d) {
-          var m = el("div", "meta"); m.appendChild(el("b", "", String(y)));
-          m.appendChild(el("span", "", d.t)); m.appendChild(el("span", "", d.a)); b.appendChild(m);
-        }
-        g.appendChild(b);
+    var root = $("decades"), n = 0, total = Math.min(view.years, LAST - FIRST + 1);
+    root.textContent = "";
+    var g = el("div", "grid");
+    if (view.rows > 0) g.style.gridTemplateColumns = "repeat(" + Math.ceil(total / view.rows) + ",minmax(140px,1fr))";
+    for (var y = LAST; y > LAST - total; y--) {
+      var d = data[y]; if (d) n++;
+      var b = el("button", "slot"); b.type = "button";
+      b.setAttribute("aria-label", d ? y + ": " + d.t + ", " + d.a + ". Modifica" : y + ": scegli un album");
+      b.dataset.year = y;
+      var c = el("div", "cover"); fill(c, y, d); b.appendChild(c);
+      if (d) {
+        var m = el("div", "meta"); m.appendChild(el("b", "", String(y)));
+        m.appendChild(el("span", "", d.t)); m.appendChild(el("span", "", d.a)); b.appendChild(m);
       }
-      root.appendChild(g);
+      g.appendChild(b);
     }
-    $("count").textContent = n + " di " + (LAST - FIRST + 1) + " anni scelti";
+    var wrap = el("div", "gridwrap"); wrap.appendChild(g); root.appendChild(wrap);
+    $("count").textContent = n + " di " + total + " anni scelti";
   }
   function setPrev(){
     var p = $("dPrev"); p.textContent = "";
@@ -271,6 +284,10 @@ textarea{resize:vertical;min-height:70px}
   }
   $("sGo").onclick = go;
   $("sQ").addEventListener("keydown", function(e){ if (e.key === "Enter") { e.preventDefault(); go(); } });
+  function saveView(){ try { localStorage.setItem(VKEY, JSON.stringify(view)); } catch (e) {} }
+  $("selYears").value = String(view.years); $("selRows").value = String(view.rows);
+  $("selYears").onchange = function(){ view.years = +this.value; saveView(); render(); };
+  $("selRows").onchange = function(){ view.rows = +this.value; saveView(); render(); };
   render();
 })();
 </script>
