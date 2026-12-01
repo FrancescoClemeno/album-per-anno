@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Un album per ogni anno</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#121212;--surface:#181818;--hover:#282828;--ink:#ffffff;--muted:#b3b3b3;--line:#535353;--accent:#1ed760;--on-accent:#000000;
+color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:linear-gradient(180deg,#1f4a31 0,var(--bg) 380px) no-repeat var(--bg);color:var(--ink);font-family:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.45}
+main{max-width:1040px;margin:0 auto;padding:28px 18px 64px}
+h1{font-size:clamp(2.2rem,7vw,4.2rem);line-height:.98;letter-spacing:-.03em;font-weight:800;margin:0 0 10px;max-width:14ch}
+.lead{color:var(--muted);margin:0 0 22px;max-width:52ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:34px}
+.count{font-weight:600;margin-right:auto}
+button{font:inherit;cursor:pointer}
+.btn{border:1px solid #727272;background:transparent;color:var(--ink);padding:9px 16px;border-radius:999px;font-weight:600}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn:focus-visible,.slot:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h2{font-size:1.5rem;font-weight:800;color:var(--ink);margin:34px 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 14px}
+.slot{all:unset;box-sizing:border-box;cursor:pointer;display:block;padding:12px;border-radius:8px;background:var(--surface);transition:background .2s}
+.slot:hover{background:var(--hover)}
+.cover{aspect-ratio:1;border-radius:6px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;color:#fff;text-align:center;padding:10px;font-weight:800;line-height:1.1;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.empty{background:var(--hover);color:var(--muted);font-size:2rem;letter-spacing:-.02em;transition:color .15s}
+.slot:hover .empty{color:var(--ink)}
+.meta{margin-top:12px;font-size:.88rem}
+.meta b{display:block;font-size:.8rem;font-weight:600;color:var(--muted)}
+.meta span:first-of-type{color:var(--ink);font-weight:800;font-size:1rem}
+.meta span{color:var(--muted);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+dialog{border:0;border-radius:10px;padding:0;width:min(440px,calc(100% - 28px));background:var(--surface);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(10,16,30,.6)}
+.dlg{padding:22px;display:grid;gap:14px}
+.dlg h3{margin:0;font-size:2rem;letter-spacing:-.03em;font-weight:800}
+label{display:grid;gap:5px;font-weight:600;font-size:.92rem}
+input[type=text],textarea{font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);width:100%}
+textarea{resize:vertical;min-height:70px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row .spacer{margin-left:auto}
+.preview{width:84px;height:84px;border-radius:4px;flex:none;overflow:hidden;position:relative;background:var(--bg);border:1.5px dashed var(--line)}
+.preview img{width:100%;height:100%;object-fit:cover;display:block}
+.small{font-size:.82rem;color:var(--muted);font-weight:400}
+.link{background:none;border:0;color:var(--muted);text-decoration:underline;padding:0}
+.res{display:grid;gap:4px;max-height:220px;overflow:auto}
+.res button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:10px;align-items:center;padding:6px;border-radius:6px}
+.res button:hover,.res button:focus-visible{background:var(--hover)}
+.res .th{width:44px;height:44px;border-radius:4px;flex:none;background:var(--hover);object-fit:cover}
+.res b{display:block}.res span{color:var(--muted);font-size:.85rem}
+#sQ{flex:1;min-width:0;width:auto}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Un album per ogni anno</h1>
+  <p class="lead">Tocca un anno e scegli l’album che ti ha segnato di più. Le scelte restano salvate su questo dispositivo.</p>
+  <div class="bar">
+    <span class="count" id="count"></span>
+    <button class="btn" id="copy">Copia la lista</button>
+  </div>
+  <div id="decades"></div>
+</main>
+
+<dialog id="dlg">
+  <div class="dlg">
+    <h3 id="dYear"></h3>
+    <div class="row"><input type="text" id="sQ" placeholder="Cerca un album su iTunes" aria-label="Cerca un album" autocomplete="off"><button class="btn" id="sGo" type="button">Cerca</button></div>
+    <div id="sRes" class="res" aria-live="polite"></div>
+    <label>Titolo dell’album<input type="text" id="dTitle" maxlength="80" autocomplete="off"></label>
+    <label>Artista<input type="text" id="dArtist" maxlength="80" autocomplete="off"></label>
+    <div class="row">
+      <div class="preview" id="dPrev"></div>
+      <div>
+        <button class="btn" id="dPick" type="button">Scegli copertina</button>
+        <div class="small">Facoltativa. Senza copertina ne viene creata una a colori.</div>
+        <button class="link" id="dClearImg" type="button" hidden>Rimuovi copertina</button>
+      </div>
+      <input type="file" id="dFile" accept="image/*" hidden>
+    </div>
+    <label>Perché proprio questo? <span class="small">(facoltativo)</span><textarea id="dNote" maxlength="300"></textarea></label>
+    <div class="row">
+      <button class="btn primary" id="dSave" type="button">Salva</button>
+      <button class="btn" id="dCancel" type="button">Annulla</button>
+      <button class="link spacer" id="dDel" type="button">Elimina scelta</button>
+    </div>
+  </div>
+</dialog>
+<div id="toast" role="status"></div>
+
+<script>
+(function(){
+  var FIRST = 1960, LAST = 2026, KEY = "album-per-anno-v1";
+  var data = {}, cur = null, img = "";
+  try { data = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { data = {}; }
+  function persist(){
+    try { localStorage.setItem(KEY, JSON.stringify(data)); }
+    catch (e) { toast("Non riesco a salvare su questo dispositivo"); }
+  }
+  var $ = function(id){ return document.getElementById(id); };
+  function el(tag, cls, text){ var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function hue(s){ var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
+  function fill(box, year, d){
+    if (!d) { box.classList.add("empty"); box.textContent = year; return; }
+    if (d.img) { var i = el("img"); i.src = d.img; i.alt = ""; box.appendChild(i); return; }
+    var h = hue(d.t + d.a);
+    box.style.background = "linear-gradient(135deg,hsl(" + h + " 55% 42%),hsl(" + ((h + 55) % 360) + " 60% 24%))";
+    box.style.fontSize = d.t.length > 22 ? ".95rem" : "1.2rem";
+    box.textContent = d.t;
+  }
+  function render(){
+    var root = $("decades"), n = 0; root.textContent = "";
+    for (var dec = Math.floor(LAST / 10) * 10; dec >= FIRST; dec -= 10) {
+      root.appendChild(el("h2", "", "Anni " + dec));
+      var g = el("div", "grid");
+      for (var y = Math.min(LAST, dec + 9); y >= Math.max(FIRST, dec); y--) {
+        var d = data[y]; if (d) n++;
+        var b = el("button", "slot"); b.type = "button";
+        b.setAttribute("aria-label", d ? y + ": " + d.t + ", " + d.a + ". Modifica" : y + ": scegli un album");
+        b.dataset.year = y;
+        var c = el("div", "cover"); fill(c, y, d); b.appendChild(c);
+        if (d) {
+          var m = el("div", "meta"); m.appendChild(el("b", "", String(y)));
+          m.appendChild(el("span", "", d.t)); m.appendChild(el("span", "", d.a)); b.appendChild(m);
+        }
+        g.appendChild(b);
+      }
+      root.appendChild(g);
+    }
+    $("count").textContent = n + " di " + (LAST - FIRST + 1) + " anni scelti";
+  }
+  function setPrev(){
+    var p = $("dPrev"); p.textContent = "";
+    if (img) { var i = el("img"); i.src = img; i.alt = "Anteprima copertina"; p.appendChild(i); }
+    $("dClearImg").hidden = !img;
+    $("dPick").textContent = img ? "Cambia copertina" : "Scegli copertina";
+  }
+  function open(y){
+    cur = y; var d = data[y] || {t: "", a: "", n: "", img: ""};
+    img = d.img || "";
+    $("dYear").textContent = y;
+    $("sQ").value = ""; $("sRes").textContent = "";
+    $("dTitle").value = d.t; $("dArtist").value = d.a; $("dNote").value = d.n || "";
+    $("dDel").hidden = !data[y];
+    setPrev(); $("dlg").showModal(); $("dTitle").focus();
+  }
+  function toast(msg){
+    var t = $("toast"); t.textContent = msg; t.classList.add("on");
+    clearTimeout(toast.k); toast.k = setTimeout(function(){ t.classList.remove("on"); }, 2200);
+  }
+  $("decades").addEventListener("click", function(e){
+    var b = e.target.closest(".slot"); if (b) open(+b.dataset.year);
+  });
+  $("dCancel").onclick = function(){ $("dlg").close(); };
+  $("dPick").onclick = function(){ $("dFile").click(); };
+  $("dClearImg").onclick = function(){ img = ""; setPrev(); };
+  $("dFile").onchange = function(){
+    var f = this.files[0]; this.value = ""; if (!f) return;
+    var r = new FileReader();
+    r.onload = function(){
+      var im = new Image();
+      im.onload = function(){
+        var s = 360, c = document.createElement("canvas"); c.width = c.height = s;
+        var side = Math.min(im.width, im.height);
+        c.getContext("2d").drawImage(im, (im.width - side) / 2, (im.height - side) / 2, side, side, 0, 0, s, s);
+        img = c.toDataURL("image/jpeg", .82); setPrev();
+      };
+      im.onerror = function(){ toast("Immagine non leggibile"); };
+      im.src = r.result;
+    };
+    r.readAsDataURL(f);
+  };
+  $("dSave").onclick = function(){
+    var t = $("dTitle").value.trim(), a = $("dArtist").value.trim();
+    if (!t || !a) { toast("Inserisci titolo e artista"); return; }
+    data[cur] = {t: t, a: a, n: $("dNote").value.trim(), img: img};
+    persist(); render(); $("dlg").close();
+  };
+  $("dDel").onclick = function(){ delete data[cur]; persist(); render(); $("dlg").close(); };
+  $("copy").onclick = function(){
+    var lines = [];
+    for (var y = LAST; y >= FIRST; y--) if (data[y]) lines.push(y + " – " + data[y].t + " – " + data[y].a);
+    if (!lines.length) { toast("Scegli prima qualche album"); return; }
+    try { navigator.clipboard.writeText(lines.join("\n")).then(function(){ toast("Lista copiata"); }, function(){ toast("Copia non riuscita"); }); }
+    catch (e) { toast("Copia non riuscita"); }
+  };
+  function search(q){
+    return fetch("https://itunes.apple.com/search?media=music&entity=album&country=IT&limit=10&term=" + encodeURIComponent(q))
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        return j.results.map(function(x){
+          return {t: x.collectionName, a: x.artistName, y: (x.releaseDate || "").slice(0, 4),
+                  img: (x.artworkUrl100 || "").replace("100x100", "400x400")};
+        });
+      });
+  }
+  function showRes(list, msg){
+    var r = $("sRes"); r.textContent = "";
+    if (msg) { r.appendChild(el("div", "small", msg)); return; }
+    list.forEach(function(x){
+      var b = el("button"); b.type = "button";
+      if (x.img) { var im = el("img", "th"); im.src = x.img; im.alt = ""; b.appendChild(im); } else b.appendChild(el("div", "th"));
+      var w = el("div"); w.appendChild(el("b", "", x.t));
+      w.appendChild(el("span", "", x.a + (x.y ? " (" + x.y + ")" : ""))); b.appendChild(w);
+      b.onclick = function(){ $("dTitle").value = x.t; $("dArtist").value = x.a; img = x.img || ""; setPrev(); $("sRes").textContent = ""; };
+      r.appendChild(b);
+    });
+  }
+  function go(){
+    var q = $("sQ").value.trim(); if (!q) return;
+    showRes([], "Cerco…");
+    search(q).then(function(l){ showRes(l, l.length ? "" : "Nessun risultato. Inserisci i dati a mano."); })
+      .catch(function(){ showRes([], "Ricerca non disponibile. Inserisci i dati a mano."); });
+  }
+  $("sGo").onclick = go;
+  $("sQ").addEventListener("keydown", function(e){ if (e.key === "Enter") { e.preventDefault(); go(); } });
+  render();
+})();
+</script>
+</body>
+</html>
